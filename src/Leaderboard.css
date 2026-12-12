@@ -1,0 +1,86 @@
+
+.leaderboard-page {
+  min-height: 100vh;
+  padding: 45px;
+  background: #f4f6fb;
+  color: #17233f;
+}
+
+.leaderboard-page header h1 {
+  font-size: 32px;
+  margin-bottom: 10px;
+}
+
+.leaderboard-page header p {
+  color: #718096;
+  margin-bottom: 30px;
+}
+
+.leaderboard-highlight {
+  background: linear-gradient(135deg, #17233f, #263e68);
+  color: white;
+  padding: 30px;
+  border-radius: 16px;
+  margin-bottom: 30px;
+}
+
+.leaderboard-highlight span {
+  font-size: 35px;
+}
+
+.leaderboard-highlight h2 {
+  margin: 12px 0;
+  color: #e8bd58;
+}
+
+.leaderboard-highlight p {
+  color: #d6dbea;
+}
+
+.leaderboard-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.leaderboard-item {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 22px;
+  background: white;
+  border-radius: 14px;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.04);
+}
+
+.student-rank {
+  min-width: 75px;
+  color: #c49a3a;
+}
+
+.leaderboard-student {
+  flex: 1;
+}
+
+.leaderboard-student h3 {
+  margin-bottom: 6px;
+}
+
+.leaderboard-student p {
+  color: #718096;
+  font-size: 14px;
+}
+
+.student-points {
+  color: #168653;
+}
+
+@media (max-width: 700px) {
+  .leaderboard-page {
+    padding: 20px;
+  }
+
+  .leaderboard-item {
+    flex-wrap: wrap;
+  }
+}
