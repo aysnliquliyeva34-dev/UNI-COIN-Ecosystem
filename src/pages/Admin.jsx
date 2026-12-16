@@ -373,10 +373,14 @@ function Admin() {
     try {
       setRequestLoadingId(request.id)
 
-      const provider = new ethers.BrowserProvider(window.ethereum)
-      const signer = await provider.getSigner()
-      const adminAddress = await signer.getAddress()
-      const network = await provider.getNetwork()
+      const accounts = await window.ethereum.request({
+  method: 'eth_requestAccounts'
+})
+
+const provider = new ethers.BrowserProvider(window.ethereum)
+const signer = await provider.getSigner(accounts[0])
+const adminAddress = accounts[0]
+const network = await provider.getNetwork()
 
       if (adminAddress.toLowerCase() !== ADMIN_WALLET_ADDRESS.toLowerCase()) {
         throw new Error('Please switch MetaMask to the authorized Admin wallet (Account 2).')
