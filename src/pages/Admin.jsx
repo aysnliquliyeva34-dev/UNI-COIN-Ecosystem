@@ -4,7 +4,7 @@ import { ethers } from 'ethers'
 import './Admin.css'
 
 const CONTRACT_ADDRESS = '0x79C05394dd4ED5Bdc3a79c2FBf0b0b6bFcc7E390'
-const ADMIN_WALLET_ADDRESS = '0xB793186CA6b259cA6399957eE44f87334d93b20'
+const ADMIN_WALLET_ADDRESS = '0xb793186ca6b259ca6399957ee44ef87334d93b20'
 
 const TOKEN_ABI = [
   'function balanceOf(address account) view returns (uint256)',
