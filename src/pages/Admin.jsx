@@ -373,13 +373,24 @@ function Admin() {
     try {
       setRequestLoadingId(request.id)
 
-      const accounts = await window.ethereum.request({
+     const accounts = await window.ethereum.request({
   method: 'eth_requestAccounts'
 })
 
+const adminAccount = accounts.find(
+  (address) =>
+    address.toLowerCase() === ADMIN_WALLET_ADDRESS.toLowerCase()
+)
+
+if (!adminAccount) {
+  throw new Error(
+    'Admin Account 2 is not connected. Please connect Account 2 in MetaMask.'
+  )
+}
+
 const provider = new ethers.BrowserProvider(window.ethereum)
-const signer = await provider.getSigner(accounts[0])
-const adminAddress = accounts[0]
+const signer = await provider.getSigner(adminAccount)
+const adminAddress = await signer.getAddress()
 const network = await provider.getNetwork()
 
       if (adminAddress.toLowerCase() !== ADMIN_WALLET_ADDRESS.toLowerCase()) {
