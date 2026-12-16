@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from 'react'
 import { ethers } from 'ethers'
 import './Admin.css'
@@ -94,3 +93,96 @@ function Admin() {
   )
   const [requestLoadingId, setRequestLoadingId] = useState(null)
   const [requestMessage, setRequestMessage] = useState('')
+              </div>
+
+            <div className="distribution-card">
+              <h3>Send UNIC Tokens</h3>
+
+              <label>Student Wallet Address</label>
+              <input
+                type="text"
+                placeholder="0x..."
+                value={recipientAddress}
+                onChange={e => setRecipientAddress(e.target.value)}
+              />
+
+              <label>Amount (UNIC)</label>
+              <input
+                type="number"
+                min="0"
+                step="any"
+                placeholder="Enter token amount"
+                value={tokenAmount}
+                onChange={e => setTokenAmount(e.target.value)}
+              />
+
+              <button
+                type="button"
+                onClick={sendTokens}
+                disabled={transferLoading}
+              >
+                {transferLoading ? 'Sending...' : 'Send UNIC'}
+              </button>
+
+              {transferMessage && (
+                <p>{transferMessage}</p>
+              )}
+
+              {transactionHash && (
+                <p>
+                  Transaction:
+                  {' '}
+                  <a
+                    href={`https://sepolia.etherscan.io/tx/${transactionHash}`}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    View on Etherscan
+                  </a>
+                </p>
+              )}
+            </div>
+
+            <div className="distribution-card">
+              <h3>Total Demo Distributed</h3>
+              <h2>{distributedTotal.toLocaleString()} UNIC</h2>
+              <p>This figure tracks local demo approvals, not on-chain transfers.</p>
+            </div>
+          </section>
+        )}
+
+        {activeTab === 'Transactions' && (
+          <section className="admin-section">
+            <h2>Transaction History</h2>
+            <p>Approved demo reward distributions appear here.</p>
+
+            {transactions.length === 0 ? (
+              <p>No transactions yet.</p>
+            ) : (
+              transactions.map(item => (
+                <div className="admin-row" key={item.id}>
+                  <div>
+                    <h3>Reward Distribution</h3>
+                    <p>{item.student} · {item.achievement}</p>
+                    <small>{item.date}</small>
+                    {item.txHash && (
+                      <small>
+                        <a href={`https://sepolia.etherscan.io/tx/${item.txHash}`} target="_blank" rel="noreferrer">
+                          View on Etherscan
+                        </a>
+                      </small>
+                    )}
+                  </div>
+
+                  <strong>+{item.amount} UNIC</strong>
+                </div>
+              ))
+            )}
+          </section>
+        )}
+      </main>
+    </div>
+  )
+}
+
+export default Admin
