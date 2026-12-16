@@ -389,7 +389,7 @@ if (!adminAccount) {
 }
 
 const provider = new ethers.BrowserProvider(window.ethereum)
-const signer = await provider.getSigner(adminAccount)
+const signer = await provider.getSigner()
 const adminAddress = await signer.getAddress()
 const network = await provider.getNetwork()
 
