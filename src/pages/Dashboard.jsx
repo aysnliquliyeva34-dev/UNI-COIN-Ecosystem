@@ -47,7 +47,9 @@ function Dashboard() {
       )
 
       const savedChallenges = JSON.parse(
-        localStorage.getItem('unic-challenge-statuses') || '{}'
+        localStorage.getItem(`unic-challenge-statuses-${currentUser?.email || 'guest'}`) ||
+        localStorage.getItem('unic-challenge-statuses') ||
+        '{}'
       )
 
       setTransactions(

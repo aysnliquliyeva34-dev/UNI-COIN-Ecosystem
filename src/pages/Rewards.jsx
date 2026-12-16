@@ -64,7 +64,16 @@ function Rewards() {
 
               <div className="reward-details">
                 <h3>{reward.achievement}</h3>
-                <p>Admin Approved · {reward.date}</p>
+                <p>{reward.txHash ? 'On-chain transfer confirmed' : 'Admin Approved'} · {reward.date}</p>
+                {reward.txHash && (
+                  <a
+                    href={`https://sepolia.etherscan.io/tx/${reward.txHash}`}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    View transaction on Etherscan
+                  </a>
+                )}
               </div>
 
               <div className="reward-result">

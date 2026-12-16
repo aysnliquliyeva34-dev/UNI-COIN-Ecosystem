@@ -88,6 +88,12 @@ function Admin() {
     ])
   )
 
+  const [ctfRequests, setCtfRequests] = useState(() =>
+    readSavedData('unic-pending-rewards', [])
+  )
+  const [requestLoadingId, setRequestLoadingId] = useState(null)
+  const [requestMessage, setRequestMessage] = useState('')
+
   // Real blockchain wallet states
   const [treasuryWallet, setTreasuryWallet] = useState('')
   const [treasuryOnChainBalance, setTreasuryOnChainBalance] = useState(null)
@@ -160,6 +166,15 @@ function Admin() {
   useEffect(() => {
     localStorage.setItem('admin-transactions', JSON.stringify(transactions))
   }, [transactions])
+
+  useEffect(() => {
+    const refreshRequests = () => {
+      setCtfRequests(readSavedData('unic-pending-rewards', []))
+    }
+    refreshRequests()
+    window.addEventListener('focus', refreshRequests)
+    return () => window.removeEventListener('focus', refreshRequests)
+  }, [])
 
   // Connect MetaMask treasury wallet
   const connectTreasuryWallet = async () => {
@@ -340,6 +355,91 @@ function Admin() {
     )
   }
 
+  // Approve a student's CTF reward and send real ERC-20 tokens on Sepolia.
+  const approveAndSendCtfReward = async (request) => {
+    setRequestMessage('')
+
+    if (!window.ethereum) {
+      setRequestMessage('MetaMask is not installed.')
+      return
+    }
+
+    if (!ethers.isAddress(request.walletAddress)) {
+      setRequestMessage('This reward request does not contain a valid student wallet address.')
+      return
+    }
+
+    try {
+      setRequestLoadingId(request.id)
+
+      const provider = new ethers.BrowserProvider(window.ethereum)
+      const signer = await provider.getSigner()
+      const adminAddress = await signer.getAddress()
+      const network = await provider.getNetwork()
+
+      if (network.chainId !== 11155111n) {
+        throw new Error('Please switch MetaMask to Ethereum Sepolia.')
+      }
+
+      const contract = new ethers.Contract(CONTRACT_ADDRESS, TOKEN_ABI, signer)
+      const decimals = await contract.decimals()
+      const amount = ethers.parseUnits(String(request.amount), decimals)
+      const balance = await contract.balanceOf(adminAddress)
+
+      if (balance < amount) {
+        throw new Error(`Insufficient UNIC balance. The connected Admin wallet needs at least ${request.amount} UNIC.`)
+      }
+
+      const latestRequests = readSavedData('unic-pending-rewards', [])
+      const latestRequest = latestRequests.find(item => item.id === request.id)
+      if (!latestRequest || latestRequest.status !== 'Pending') {
+        throw new Error('This reward request is no longer pending.')
+      }
+
+      const tx = await contract.transfer(request.walletAddress, amount)
+      setRequestMessage('Transaction submitted. Waiting for Sepolia confirmation...')
+      const receipt = await tx.wait()
+
+      if (!receipt || receipt.status !== 1) {
+        throw new Error('The blockchain transaction was not successful.')
+      }
+
+      const paidAt = new Date().toLocaleString()
+      const updatedRequests = latestRequests.map(item =>
+        item.id === request.id
+          ? { ...item, status: 'Approved', txHash: tx.hash, paidAt, approvedBy: adminAddress }
+          : item
+      )
+      localStorage.setItem('unic-pending-rewards', JSON.stringify(updatedRequests))
+      setCtfRequests(updatedRequests)
+
+      const newTransaction = {
+        id: `chain-${request.id}`,
+        student: request.student,
+        studentEmail: request.studentEmail,
+        achievement: request.achievement,
+        amount: request.amount,
+        walletAddress: request.walletAddress,
+        date: paidAt,
+        txHash: tx.hash,
+        type: 'On-chain CTF reward',
+      }
+      const savedTransactions = readSavedData('admin-transactions', [])
+      const withoutDuplicate = savedTransactions.filter(item => item.id !== newTransaction.id)
+      const updatedTransactions = [newTransaction, ...withoutDuplicate]
+      localStorage.setItem('admin-transactions', JSON.stringify(updatedTransactions))
+      setTransactions(updatedTransactions)
+
+      setRequestMessage(`Success! ${request.amount} UNIC sent to ${request.student}. Transaction confirmed on Sepolia.`)
+    } catch (error) {
+      setRequestMessage(
+        error?.reason || error?.shortMessage || error?.message || 'Could not send the reward.'
+      )
+    } finally {
+      setRequestLoadingId(null)
+    }
+  }
+
   const updateActivity = (id, status) => {
     setActivities(current =>
       current.map(item =>
@@ -348,9 +448,9 @@ function Admin() {
     )
   }
 
-  const pendingRewards = rewards.filter(
-    item => item.status === 'Pending'
-  ).length
+  const pendingRewards =
+    rewards.filter(item => item.status === 'Pending').length +
+    ctfRequests.filter(item => item.status === 'Pending').length
 
   const pendingActivities = activities.filter(
     item => item.status === 'Pending'
@@ -460,6 +560,52 @@ function Admin() {
         {activeTab === 'Reward Approval' && (
           <section className="admin-section">
             <h2>Pending Reward Requests</h2>
+
+            <div style={{ margin: '18px 0', padding: 16, borderRadius: 12, background: '#172b46' }}>
+              <h3>CTF Reward Requests — Real Blockchain Transfer</h3>
+              <p>Review the student's wallet address. Approving sends real UNIC from the connected Admin wallet on Sepolia.</p>
+              {requestMessage && <p role="status" style={{ color: '#f2d27b', overflowWrap: 'anywhere' }}>{requestMessage}</p>}
+              {ctfRequests.filter(item => item.status === 'Pending').length === 0 ? (
+                <p>No pending CTF reward requests.</p>
+              ) : (
+                ctfRequests.filter(item => item.status === 'Pending').map(request => (
+                  <div className="admin-row reward-row" key={request.id}>
+                    <div style={{ minWidth: 0 }}>
+                      <h3>{request.student} · {request.achievement}</h3>
+                      <p>{request.studentEmail}</p>
+                      <strong>{request.amount} UNIC</strong>
+                      <small style={{ display: 'block', overflowWrap: 'anywhere' }}>Student wallet: {request.walletAddress}</small>
+                      <small>Submitted: {request.date}</small>
+                    </div>
+                    <div className="reward-actions">
+                      <span className="reward-status pending">Pending</span>
+                      <button
+                        className="approve-btn"
+                        type="button"
+                        disabled={requestLoadingId === request.id}
+                        onClick={() => approveAndSendCtfReward(request)}
+                      >
+                        {requestLoadingId === request.id ? 'Sending...' : 'Approve & Send'}
+                      </button>
+                    </div>
+                  </div>
+                ))
+              )}
+              <h3 style={{ marginTop: 18 }}>Processed CTF Rewards</h3>
+              {ctfRequests.filter(item => item.status === 'Approved').map(request => (
+                <div className="admin-row" key={request.id}>
+                  <div>
+                    <strong>{request.student} · {request.amount} UNIC</strong>
+                    <p>{request.achievement} · {request.status}</p>
+                    {request.txHash && (
+                      <a href={`https://sepolia.etherscan.io/tx/${request.txHash}`} target="_blank" rel="noreferrer">
+                        View confirmed transaction on Etherscan
+                      </a>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
 
             {rewards.length === 0 ? (
               <p>No reward requests.</p>
@@ -649,6 +795,13 @@ function Admin() {
                     <h3>Reward Distribution</h3>
                     <p>{item.student} · {item.achievement}</p>
                     <small>{item.date}</small>
+                    {item.txHash && (
+                      <small>
+                        <a href={`https://sepolia.etherscan.io/tx/${item.txHash}`} target="_blank" rel="noreferrer">
+                          View on Etherscan
+                        </a>
+                      </small>
+                    )}
                   </div>
 
                   <strong>+{item.amount} UNIC</strong>
